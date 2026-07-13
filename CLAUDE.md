@@ -64,9 +64,21 @@ Full list in spec §3 and §11 — don't build ahead of these without asking.
 
 ## Gotchas
 
-- The embed only picks up what's in `frontend/dist` at Go build time — a
-  stale `dist/` means stale UI in the binary. Always rebuild frontend before
-  rebuilding the Go binary.
+- `//go:embed` can't reach outside its own module, and `backend/` is its own
+  Go module (`backend/go.mod`) while `frontend/dist` is a sibling directory —
+  Go rejects `..` in embed patterns and won't follow a symlink either. So the
+  embed actually targets a gitignored `backend/webdist/` copy of
+  `frontend/dist`, built behind a `//go:build embedfrontend` tag
+  (`backend/frontend_prod.go`) so plain `go build`/`go test`/`go run .` (no
+  tags) stay unaffected for fast backend-only iteration
+  (`backend/frontend_dev.go` stubs it out). To produce the real embedded
+  binary: build the frontend, `cp -r frontend/dist backend/webdist`, then
+  `go build -tags embedfrontend`. `build.sh` must do all of this — a plain
+  `go build` silently ships a binary with no frontend (serves a 501 on `/`
+  instead of erroring), so don't skip the `-tags embedfrontend` flag.
+- The embed only picks up what's in `backend/webdist` at Go build time — a
+  stale copy means stale UI in the binary. Always rebuild the frontend and
+  re-copy `frontend/dist` before rebuilding the Go binary.
 - Before marking the embed milestone (spec §12 step 6) done, verify the
   binary runs standalone with `frontend/` and `node_modules/` deleted or
   moved elsewhere. That's the actual acceptance test.

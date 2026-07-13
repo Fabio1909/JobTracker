@@ -84,6 +84,7 @@ func main() {
 	handlers.RegisterEventRoutes(mux, database)
 	handlers.RegisterNoteRoutes(mux, database)
 	handlers.RegisterHealthRoute(mux)
+	registerFrontendRoutes(mux)
 
 	listener, port, err := listenWithFallback("8090")
 	if err != nil {
