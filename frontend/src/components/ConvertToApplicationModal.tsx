@@ -1,0 +1,150 @@
+import { useState } from 'react'
+import { createApplication } from '../api/applications'
+import { ApiError } from '../api/client'
+import type { Application, ApplicationInput, Company } from '../api/types'
+
+interface ConvertToApplicationModalProps {
+  company: Company
+  onClose: () => void
+  onSuccess: (application: Application) => void
+}
+
+export function ConvertToApplicationModal({ company, onClose, onSuccess }: ConvertToApplicationModalProps) {
+  const [roleTitle, setRoleTitle] = useState('')
+  const [jobDescriptionUrl, setJobDescriptionUrl] = useState('')
+  const [contractType, setContractType] = useState('')
+  const [salaryMin, setSalaryMin] = useState('')
+  const [salaryMax, setSalaryMax] = useState('')
+  const [currency, setCurrency] = useState('EUR')
+  const [location, setLocation] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [fieldError, setFieldError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setSubmitting(true)
+    setError(null)
+    setFieldError(null)
+
+    const input: ApplicationInput = {
+      company_id: company.id,
+      role_title: roleTitle,
+      job_description_url: jobDescriptionUrl || null,
+      contract_type: contractType || null,
+      salary_min: salaryMin ? Number(salaryMin) : null,
+      salary_max: salaryMax ? Number(salaryMax) : null,
+      currency: currency || null,
+      location: location || null,
+    }
+
+    createApplication(input)
+      .then((application) => onSuccess(application))
+      .catch((err: unknown) => {
+        if (err instanceof ApiError) {
+          setError(err.message)
+          setFieldError(err.field ?? null)
+        } else {
+          setError('failed to create application')
+        }
+      })
+      .finally(() => setSubmitting(false))
+  }
+
+  return (
+    <div className="fixed inset-0 flex items-center justify-center bg-black/30 p-4">
+      <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-lg">
+        <h2 className="mb-1 text-lg font-semibold">Convert to Application</h2>
+        <p className="mb-4 text-sm text-gray-500">{company.name}</p>
+        {error && <p className="mb-3 text-sm text-red-700">{error}</p>}
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+          <label className="flex flex-col gap-1 text-sm">
+            Role title
+            <input
+              type="text"
+              required
+              value={roleTitle}
+              onChange={(e) => setRoleTitle(e.target.value)}
+              className={`rounded-md border px-2 py-1 ${
+                fieldError === 'role_title' ? 'border-red-500' : 'border-gray-300'
+              }`}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            Job posting URL
+            <input
+              type="text"
+              value={jobDescriptionUrl}
+              onChange={(e) => setJobDescriptionUrl(e.target.value)}
+              className="rounded-md border border-gray-300 px-2 py-1"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            Contract type
+            <select
+              value={contractType}
+              onChange={(e) => setContractType(e.target.value)}
+              className="rounded-md border border-gray-300 px-2 py-1"
+            >
+              <option value="">—</option>
+              <option value="full_time">Full time</option>
+              <option value="contract">Contract</option>
+              <option value="internship">Internship</option>
+              <option value="part_time">Part time</option>
+            </select>
+          </label>
+          <div className="flex gap-2">
+            <label className="flex flex-1 flex-col gap-1 text-sm">
+              Salary min
+              <input
+                type="number"
+                value={salaryMin}
+                onChange={(e) => setSalaryMin(e.target.value)}
+                className="rounded-md border border-gray-300 px-2 py-1"
+              />
+            </label>
+            <label className="flex flex-1 flex-col gap-1 text-sm">
+              Salary max
+              <input
+                type="number"
+                value={salaryMax}
+                onChange={(e) => setSalaryMax(e.target.value)}
+                className="rounded-md border border-gray-300 px-2 py-1"
+              />
+            </label>
+            <label className="flex flex-1 flex-col gap-1 text-sm">
+              Currency
+              <input
+                type="text"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+                className="rounded-md border border-gray-300 px-2 py-1"
+              />
+            </label>
+          </div>
+          <label className="flex flex-col gap-1 text-sm">
+            Location
+            <input
+              type="text"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              className="rounded-md border border-gray-300 px-2 py-1"
+            />
+          </label>
+          <div className="mt-2 flex justify-end gap-2">
+            <button type="button" onClick={onClose} className="rounded-md px-3 py-1.5 text-sm">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="rounded-md bg-gray-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+            >
+              Create Application
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
