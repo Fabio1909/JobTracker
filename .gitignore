@@ -4,3 +4,4 @@
 backend/webdist/
 /dist/
 .DS_Store
+.claude/
