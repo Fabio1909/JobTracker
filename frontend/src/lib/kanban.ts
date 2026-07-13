@@ -1,7 +1,6 @@
 import type { Application, Event } from '../api/types'
 
 export type ApplicationColumn = 'applied' | 'interviewing' | 'offer' | 'rejected'
-export type KanbanColumn = 'to_apply' | ApplicationColumn
 
 // Only these event types count as "an interview happened" for the
 // Applied/Interviewing split — spec doesn't enumerate this explicitly.

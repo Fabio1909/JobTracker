@@ -11,17 +11,14 @@ import { useCompanies } from '../../hooks/useCompanies'
 import { useApplications } from '../../hooks/useApplications'
 import { fetchApplicationsWithEvents } from '../../hooks/useApplication'
 import { updateApplication } from '../../api/applications'
-import { deriveKanbanColumn, type ApplicationColumn, type KanbanColumn as KanbanColumnId } from '../../lib/kanban'
+import { deriveKanbanColumn, type ApplicationColumn } from '../../lib/kanban'
 import { LoadingSpinner } from '../../components/LoadingSpinner'
 import { ErrorBanner } from '../../components/ErrorBanner'
-import { ConvertToApplicationModal } from '../../components/ConvertToApplicationModal'
 import { KanbanColumn } from './KanbanColumn'
 import { ApplicationCard } from './ApplicationCard'
-import { CompanyPseudoCard } from './CompanyPseudoCard'
-import type { Application, Company } from '../../api/types'
+import type { Application } from '../../api/types'
 
-const COLUMNS: { id: KanbanColumnId; title: string }[] = [
-  { id: 'to_apply', title: 'To Apply' },
+const COLUMNS: { id: ApplicationColumn; title: string }[] = [
   { id: 'applied', title: 'Applied' },
   { id: 'interviewing', title: 'Interviewing' },
   { id: 'offer', title: 'Offer' },
@@ -34,7 +31,6 @@ export function KanbanView() {
   const navigate = useNavigate()
 
   const [enriched, setEnriched] = useState<Application[] | null>(null)
-  const [convertingCompany, setConvertingCompany] = useState<Company | null>(null)
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }))
 
@@ -44,11 +40,6 @@ export function KanbanView() {
   }, [applications, applicationsLoading])
 
   const companyLookup = useMemo(() => new Map(companies.map((c) => [c.id, c])), [companies])
-
-  const toApplyCompanies = useMemo(() => {
-    const withApplications = new Set(applications.map((a) => a.company_id))
-    return companies.filter((c) => !withApplications.has(c.id))
-  }, [companies, applications])
 
   const buckets = useMemo(() => {
     const result: Record<ApplicationColumn, Application[]> = {
@@ -66,19 +57,8 @@ export function KanbanView() {
   function handleDragEnd(event: DragEndEvent) {
     const overId = event.over?.id
     if (!overId) return
-    const data = event.active.data.current as
-      | { type: 'company'; company: Company }
-      | { type: 'application'; application: Application }
-      | undefined
+    const data = event.active.data.current as { type: 'application'; application: Application } | undefined
     if (!data) return
-
-    if (data.type === 'company') {
-      // Role title etc. are still unknown at drop time, so any drop
-      // target just opens the conversion form rather than creating a
-      // bare application.
-      setConvertingCompany(data.company)
-      return
-    }
 
     const application = data.application
     if (overId === 'offer') {
@@ -92,7 +72,6 @@ export function KanbanView() {
       // based on whether an interview-type event exists.
       updateApplication(application.id, { ...application, status: 'active' }).then(refetch)
     }
-    // overId === 'to_apply' for an application drag: no un-convert affordance, no-op.
   }
 
   if (companiesLoading || applicationsLoading) return <LoadingSpinner />
@@ -106,31 +85,18 @@ export function KanbanView() {
         <div className="flex gap-4 overflow-x-auto">
           {COLUMNS.map((column) => (
             <KanbanColumn key={column.id} id={column.id} title={column.title}>
-              {column.id === 'to_apply'
-                ? toApplyCompanies.map((company) => <CompanyPseudoCard key={company.id} company={company} />)
-                : buckets[column.id].map((application) => (
-                    <ApplicationCard
-                      key={application.id}
-                      application={application}
-                      companyName={companyLookup.get(application.company_id)?.name ?? 'Unknown company'}
-                      onClick={() => navigate(`/applications/${application.id}`)}
-                    />
-                  ))}
+              {buckets[column.id].map((application) => (
+                <ApplicationCard
+                  key={application.id}
+                  application={application}
+                  companyName={companyLookup.get(application.company_id)?.name ?? 'Unknown company'}
+                  onClick={() => navigate(`/applications/${application.id}`)}
+                />
+              ))}
             </KanbanColumn>
           ))}
         </div>
       </DndContext>
-
-      {convertingCompany && (
-        <ConvertToApplicationModal
-          company={convertingCompany}
-          onClose={() => setConvertingCompany(null)}
-          onSuccess={() => {
-            setConvertingCompany(null)
-            refetch()
-          }}
-        />
-      )}
     </div>
   )
 }
