@@ -19,6 +19,7 @@ func main() {
 	handlers.RegisterCompanyRoutes(mux, database)
 	handlers.RegisterApplicationRoutes(mux, database)
 	handlers.RegisterEventRoutes(mux, database)
+	handlers.RegisterNoteRoutes(mux, database)
 
 	log.Println("listening on :8090")
 	log.Fatal(http.ListenAndServe(":8090", mux))

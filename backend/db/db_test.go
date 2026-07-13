@@ -24,7 +24,7 @@ func TestRunMigrationsCreatesTables(t *testing.T) {
 		t.Fatalf("RunMigrations: %v", err)
 	}
 
-	for _, table := range []string{"companies", "applications", "events", "schema_migrations"} {
+	for _, table := range []string{"companies", "applications", "events", "notes", "schema_migrations"} {
 		var name string
 		err := database.QueryRow("SELECT name FROM sqlite_master WHERE type='table' AND name=?", table).Scan(&name)
 		if err != nil {
@@ -36,8 +36,8 @@ func TestRunMigrationsCreatesTables(t *testing.T) {
 	if err := database.QueryRow("SELECT COUNT(*) FROM schema_migrations").Scan(&count); err != nil {
 		t.Fatalf("count schema_migrations: %v", err)
 	}
-	if count != 1 {
-		t.Fatalf("expected 1 applied migration, got %d", count)
+	if count != 2 {
+		t.Fatalf("expected 2 applied migrations, got %d", count)
 	}
 }
 
@@ -55,7 +55,7 @@ func TestRunMigrationsIsIdempotent(t *testing.T) {
 	if err := database.QueryRow("SELECT COUNT(*) FROM schema_migrations").Scan(&count); err != nil {
 		t.Fatalf("count schema_migrations: %v", err)
 	}
-	if count != 1 {
-		t.Fatalf("expected 1 applied migration after rerun, got %d", count)
+	if count != 2 {
+		t.Fatalf("expected 2 applied migrations after rerun, got %d", count)
 	}
 }
