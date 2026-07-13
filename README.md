@@ -19,27 +19,43 @@ No terminal, no Docker, no external services.
 - **Markdown knowledge base** — multiple notes documents with tags, for
   your application philosophy, prep notes, and research.
 
-## Build
+## Build & Run (step by step)
 
-Requirements (build-time only — the compiled binary itself needs neither):
-Go 1.26+ (matches `backend/go.mod`), Node/npm.
+1. **Check prerequisites** — you need Go 1.26+ (matches `backend/go.mod`)
+   and Node/npm installed, but only for this build step; the resulting
+   binary needs neither.
+   ```bash
+   go version    # should print go1.26 or newer
+   node -v       # any reasonably recent version
+   ```
+2. **From the repo root**, run the build script:
+   ```bash
+   ./build.sh
+   ```
+   This installs frontend dependencies, builds the React app, then
+   compiles the Go backend with that frontend baked in. It takes a few
+   seconds to a couple minutes the first time (npm install). When it
+   finishes you'll see:
+   ```
+   Binary at dist/job-tracker
+   ```
+3. **Run it:**
+   ```bash
+   ./dist/job-tracker
+   ```
+4. **What happens next:** a local server starts (default
+   `http://localhost:8090`, falling back to an open port if 8090 is
+   taken), and your default browser opens to it automatically — you
+   should land on the Kanban board. The terminal keeps printing logs and
+   the process keeps running in the foreground; leave that terminal
+   window open while you use the app.
+5. **To stop it:** press `Ctrl+C` in that terminal (or close the
+   terminal window). There's also a `POST /api/shutdown` endpoint for a
+   graceful shutdown (e.g. `curl -X POST localhost:8090/api/shutdown`),
+   though no in-app Quit button calls it yet.
 
-```bash
-./build.sh
-```
-
-Produces a single executable at `dist/job-tracker`.
-
-## Run
-
-```bash
-./dist/job-tracker
-```
-
-Starts a local server (default `http://localhost:8090`, falling back to
-an open port if 8090 is taken) and opens it in your default browser
-automatically. Keep the process running; close it (or use the app's Quit
-action) to stop the server.
+You only need to repeat step 2 (`./build.sh`) after pulling code changes;
+otherwise `./dist/job-tracker` from step 3 is all you need going forward.
 
 ## Data
 
@@ -67,9 +83,16 @@ Backing up or moving your tracker is just copying that one file.
 The raw binary from `./build.sh` works standalone on any platform as-is.
 For a proper double-clickable "app icon" experience:
 
-- **macOS**: wrap the binary in a minimal `.app` bundle (a folder with
-  `Contents/MacOS/job-tracker` and an `Info.plist`) for a real icon and no
-  terminal flash.
+- **macOS**: run `./package_macos.sh` (builds the app, then wraps it in a
+  minimal `dist/JobTracker.app` bundle). Double-click `dist/JobTracker.app`
+  to launch it — no terminal needed — or drag it to `/Applications` or
+  your Dock for a permanent launcher. No code signing/notarization
+  required for this: those only matter when distributing an app to other
+  people's Macs, not for running something you built yourself locally.
+  macOS may still show a one-time "are you sure you want to open this?"
+  prompt the first time — click Open. There's no in-app Quit button yet,
+  so quit it the normal Mac way: right-click the Dock icon → Quit, or
+  Cmd+Q while it's focused.
 - **Windows**: build with `-ldflags -H=windowsgui` to suppress the
   console window, and embed a `.ico` with a tool like `rsrc`.
 - **Linux**: ship a `.desktop` file pointing at the binary with an icon
